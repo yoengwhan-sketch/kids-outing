@@ -88,9 +88,11 @@ MAP.seoul=r=>{const t=clean(r.TITLE,90),s=day(r.STRTDATE),e=day(r.END_DATE)||s,a
  return pack({id:id('s',t,s,r.PLACE),src:'seoul',sd:'서울특별시',sg:/구$/.test(g)?g:'',...p,t,v:clean(r.PLACE,70),s,e,h:clean(r.PRO_TIME,80),d,fee:free?(f==='paid'||f==='part'?'ask':f==='most'?'most':'free'):f==='free'?'ask':f==='ask'&&/유료/.test(r.IS_FREE||'')?'paid':f,ft:ft||clean(r.IS_FREE),ag,min:m,io:io(clean(r.PLACE))||io(t),kid:+(forKid([t,ag].join(' '))||/교육|체험/.test(r.CODENAME||'')&&!/성인/.test(ag)),u:web(r.HMPG_ADDR)||web(r.ORG_LINK),k:/전시|미술/.test(r.CODENAME||'')?'expo':/축제/.test(r.CODENAME||'')?'fest':'show'})};
 
 /* 쇼핑몰, 백화점, 아울렛, 대형마트 (관광공사 쇼핑 자료). 면세점은 뺀다 */
-export const mallKind=r=>{const c=r.lclsSystm3||'',t=clean(r.title,90);if(/면세/.test(t))return'';if(c==='SH010100')return'dept';if(c==='SH020200')return'outlet';if(c==='SH020100')return'mall';if(c.startsWith('SH03'))return'mart';return''};
+export const mallKind=r=>{const c=r.lclsSystm3||'',t=clean(r.title,90);if(/면세|홈플러스|누죤|에이피엠|맥스타일|apm\b/i.test(t))return'';if(c==='SH010100')return'dept';if(c==='SH020200')return'outlet';if(c==='SH020100')return'mall';if(c.startsWith('SH03'))return'mart';return''};
+/* 모다아울렛은 안에 든 매장만 올라와 있어, 그 주소로 지점을 만든다 */
+export const moda=l=>{const m=new Map();for(const r of l){const b=clean(r.title,120).match(/모다\s*아울렛\s*([가-힣]+점)/)?.[1];if(b&&!m.has(b)&&+r.mapx)m.set(b,{contentid:'moda-'+b,title:'모다아울렛 '+b,addr1:clean(r.addr1,120).replace(/\s*(\(|,|지하|\d+층).*$/,''),mapx:r.mapx,mapy:r.mapy,lclsSystm3:'SH020200',noIntro:1})}return[...m.values()]};
 MAP.mall=(r,i={})=>{const t=clean(r.title,80),k=mallKind(r);if(!t||!k)return null;
- return pack({id:id('g',r.contentid),src:'mall',...where(clean([r.addr1,r.addr2].filter(Boolean).join(' '),120),r.mapy,r.mapx),t,k:'mall',mk:k,h:clean(i.opentime,120),off:clean(i.restdateshopping,80),pk:clean([i.parkingshopping,i.parkingfeeshopping].filter(Boolean).join(' '),120),bb:clean(i.chkbabycarriageshopping,60),d:clean(i.shopguide,140),io:'in',tel:clean(r.tel||i.infocentershopping,60)})};
+ return pack({id:id('g',r.contentid),src:'mall',...where(clean([r.addr1,r.addr2].filter(Boolean).join(' '),120),r.mapy,r.mapx),t,k:'mall',mk:k,h:clean(i.opentime,120),off:clean(i.restdateshopping,80),pk:clean([i.parkingshopping,i.parkingfeeshopping].filter(Boolean).join(' '),120),bb:clean(i.chkbabycarriageshopping,60),d:clean(i.shopguide,140),io:k==='outlet'?'':'in',tel:clean(r.tel||i.infocentershopping,60)})};
 
 const STD={event:['tn_pubr_public_pblprfr_event_info_api','공연행사'],museum:['tn_pubr_public_museum_artgr_info_api','박물관·미술관'],library:['tn_pubr_public_lbrry_api','도서관'],park:['tn_pubr_public_cty_park_info_api','도시공원']};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -129,9 +131,9 @@ async function main(){
   done('tour','한국관광공사 축제',l.map(r=>MAP.tour(r,next[r.contentid]?.i)).filter(Boolean));
  }catch(e){done('tour','한국관광공사 축제',null,e.message)}
  if(!fresh('mall'))try{
-  const T='https://apis.data.go.kr/B551011/KorService2/',c=`serviceKey=${key}&MobileOS=ETC&MobileApp=KidsOuting&_type=json`,l=(await pages((n,z)=>`${T}areaBasedList2?${c}&arrange=A&contentTypeId=38&lclsSystm1=SH&pageNo=${n}&numOfRows=${z}`,1000)).filter(mallKind);
+  const T='https://apis.data.go.kr/B551011/KorService2/',c=`serviceKey=${key}&MobileOS=ETC&MobileApp=KidsOuting&_type=json`,all=(await pages((n,z)=>`${T}areaBasedList2?${c}&arrange=A&contentTypeId=38&lclsSystm1=SH&pageNo=${n}&numOfRows=${z}`,1000)),l=moda(all).concat(all.filter(mallKind));
   const old=await read('mall-intro.json',{}),next={};let calls=0,bad=0;
-  for(const r of l){const h=old[r.contentid];if(h&&h.m===r.modifiedtime){next[r.contentid]=h;continue}if(calls>=400||bad>=5){if(h)next[r.contentid]=h;continue}
+  for(const r of l){if(r.noIntro)continue;const h=old[r.contentid];if(h&&h.m===r.modifiedtime){next[r.contentid]=h;continue}if(calls>=400||bad>=5){if(h)next[r.contentid]=h;continue}
    try{calls++;const x=rowsOf(await get(`${T}detailIntro2?${c}&contentId=${r.contentid}&contentTypeId=38`,2))[0]||{};next[r.contentid]={m:r.modifiedtime,i:Object.fromEntries(['opentime','restdateshopping','parkingshopping','chkbabycarriageshopping','shopguide','infocentershopping'].filter(k=>x[k]).map(k=>[k,clean(x[k],300)]))};await wait(60)}catch{bad++;if(h)next[r.contentid]=h}}
   await writeFile(new URL('mall-intro.json',DIR),JSON.stringify(next));done('mall','쇼핑 시설',l.map(r=>MAP.mall(r,next[r.contentid]?.i)).filter(Boolean));
  }catch(e){done('mall','쇼핑 시설',null,e.message)}
