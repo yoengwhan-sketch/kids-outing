@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>아이랑 어디 갈까</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="내 주변에서 아이와 갈 무료 행사, 도서관, 박물관, 놀이 공원을 찾아 줍니다. 로그인 없이 바로 쓸 수 있습니다.">
+<meta property="og:type" content="website"><meta property="og:title" content="아이랑 어디 갈까"><meta property="og:description" content="내 주변에서 아이와 갈 무료 행사와 장소를 찾아 줍니다.">
+<meta property="og:url" content="https://yoengwhan-sketch.github.io/kids-outing/"><meta property="og:image" content="https://yoengwhan-sketch.github.io/kids-outing/og.jpg">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' data:;style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;font-src https://cdn.jsdelivr.net;connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com;base-uri 'none';form-action 'none'">
+<meta name="theme-color" content="#6fb0ef"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="app.css"></head><body data-view="home">
+<div class="hero" aria-hidden="true"><div class="pic day"></div><div class="pic night"></div></div>
+<nav id="tabs" aria-label="화면 이동"></nav>
+<main>
+<section id="v-home" class="view">
+ <div class="top"><h1>아이랑<br>어디 갈까</h1><a class="mine" href="#profile" id="mine"></a></div>
+ <div class="sheet"><div id="setup"></div><div id="wx"></div>
+  <h2>무엇을 찾을까요?</h2><div class="tiles" id="tiles"></div>
+  <div id="near"></div></div>
+</section>
+<section id="v-search" class="view" hidden>
+ <div class="top small"><h1>찾기</h1></div>
+ <div class="sheet">
+  <div class="seg" id="kind"></div>
+  <a class="here" href="#profile" id="here"></a>
+  <fieldset><legend>거리</legend><div class="row" id="far"></div></fieldset>
+  <fieldset id="whenBox"><legend>날짜</legend><div class="row" id="when"></div></fieldset>
+  <fieldset><legend>요금</legend><div class="row" id="cost"></div></fieldset>
+  <label for="word">이름으로 찾기</label><input id="word" type="search" autocomplete="off" maxlength="30" enterkeyhint="search" placeholder="예: 과학관, 인형극">
+  <p id="lead" hidden></p><div id="out" aria-live="polite"></div>
+  <h2>후기와 영상 찾아보기</h2><p class="note" id="selfNote"></p><div class="row links" id="selfLinks"></div>
+  <p class="note foot">쉬는 날, 예약 마감, 요금은 갑자기 바뀔 수 있습니다. 가기 전에 전화나 누리집으로 확인해 주세요.</p>
+ </div>
+</section>
+<section id="v-saved" class="view" hidden>
+ <div class="top small"><h1>찜</h1></div>
+ <div class="sheet"><div class="seg two" id="savedTab"></div><p class="note">찜과 메모는 이 기기에만 저장됩니다.</p><div id="savedList"></div></div>
+</section>
+<section id="v-profile" class="view" hidden>
+ <div class="top small"><h1>설정</h1></div>
+ <div class="sheet"><h2>어디에서 찾을까요?</h2>
+  <button type="button" class="go gps" id="gps">내 위치로 찾기</button><p class="note" id="gpsNote" role="status">위치는 가까운 순서와 날씨를 보는 데만 쓰고, 이 기기에만 저장합니다.</p>
+  <div class="pair"><div><label for="sd">시·도</label><select id="sd"></select></div><div><label for="sg">시·군·구</label><select id="sg"></select></div></div>
+  <fieldset><legend>아이 나이 (여러 개 가능)</legend><div class="row" id="ages"></div></fieldset>
+  <button type="button" class="go" data-go="home">홈에서 보기</button>
+  <button type="button" class="close" id="share">이 사이트 공유하기</button>
+  <h2>자료 안내</h2><p class="note" id="about"></p>
+  <p class="note">행사와 장소: <a href="https://www.data.go.kr/" target="_blank" rel="noopener noreferrer">공공데이터포털</a>의 한국관광공사, 전국 공연행사, 박물관·미술관, 도서관, 도시공원 자료. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (날씨를 볼 때 대략의 위치만 보냅니다).</p>
+ </div>
+</section>
+</main>
+<dialog id="detail" aria-label="자세히 보기"><div id="detailBody"></div><button type="button" class="close" data-close>닫기</button></dialog>
+<dialog id="memo" aria-labelledby="memoT"><form id="mform" method="dialog"><h2 id="memoT"></h2>
+ <label for="mText">메모</label><textarea id="mText" maxlength="1000" rows="5" placeholder="아이 반응, 주차, 다음에 챙길 것"></textarea>
+ <div class="pair"><button type="button" class="close" data-close>취소</button><button class="go">저장하기</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<noscript>이 사이트를 보려면 자바스크립트를 켜 주세요.</noscript>
+<script src="app.js"></script></body></html>

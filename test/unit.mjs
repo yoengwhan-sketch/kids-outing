@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import{fee,minAge,region,web,day,MAP,keep,dedupe,clean}from'../scripts/fetch.mjs';
+const eq=(a,b,m)=>assert.deepEqual(a,b,m);
+for(const[t,w]of[['무료','free'],['전석 무료','free'],['무료관람','free'],['입장료 무료, 체험 5,000원','part'],['R석 30,000원','paid'],['유료','paid'],['',"ask"],['홈페이지 참조','ask'],['0','free'],['5000','paid'],['36개월 미만 무료','part'],['무료 아님','ask'],['1만원','paid'],['무료(일부 체험 유료)','part'],['무료 / 0','free']])eq(fee(t),w,t);
+for(const[t,w]of[['전체관람가',0],['36개월 이상',3],['만 7세 이상',7],['초등학생 이상',7],['8세이상',8],['',null],['미취학 아동 입장 불가',7],['중학생 이상 관람가',13]])eq(minAge(t),w,t);
+eq(region('인천광역시 서구 정서진로 1'),['인천광역시','서구']);eq(region('경기도 수원시 영통구 광교로 1'),['경기도','수원시 영통구']);eq(region('전라북도 전주시 덕진구 1'),['전북특별자치도','전주시 덕진구']);eq(region('세종특별자치시 한누리대로'),['세종특별자치시','세종시']);eq(region('경기도 양평군 양평읍'),['경기도','양평군']);eq(region('모름'),['','']);
+eq(web('<a href="https://a.kr/b?x=1&amp;y=2" target=_blank>a</a>'),'https://a.kr/b?x=1&y=2');eq(web('javascript:alert(1)'),'');eq(web('<a href="javascript:alert(1)">x</a>'),'');eq(web('www.a.kr'),'http://www.a.kr/');
+eq(day('20261230'),'2026-12-30');eq(day('2026-12-30'),'2026-12-30');eq(day('0'),'');eq(clean('a<br>b<script>x</script>'),'a bx');
+const m=(a,c,x='')=>MAP.museum({fcltyNm:'가',adultChrge:a,childChrge:c,etcChrgeInfo:x}).fee;eq(m('0','0'),'free');eq(m('1000','0'),'kid');eq(m('2000','1000'),'paid');eq(m('',''),'ask');eq(m('0','0','특별전 유료'),'part');
+eq(MAP.library({LBRRY_NM:'꿈 작은도서관',RDNMADR:'서울특별시 중구 1',LATITUDE:'37.5',LONGITUDE:'127.0'}).sg,'중구');eq(MAP.event({eventNm:'와인 축제',eventStartDate:'2026-12-30'}),null);eq(MAP.park({parkNm:'가',amsmtFclty:'그네',parkAr:'500'}),null);
+eq(keep([1],Array(100)),false);eq(keep([1],[]),true);eq(dedupe([{t:'제3회 눈꽃축제',s:'2026-12-30',sd:'a'},{t:'눈꽃 축제',s:'2026-12-30',sd:'a',u:1,v:1}]).length,1);console.log('자료 정리 시험 통과');
