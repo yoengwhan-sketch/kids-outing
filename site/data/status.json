@@ -3,37 +3,37 @@
   "event": {
    "name": "공연행사",
    "ok": false,
-   "tried": "2026-12-29T06:04:19.287Z",
+   "tried": "2026-12-29T06:10:18.767Z",
    "count": 0,
-   "note": "fetch failed"
+   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   },
   "park": {
    "name": "도시공원",
    "ok": false,
-   "tried": "2026-12-29T06:04:19.287Z",
+   "tried": "2026-12-29T06:10:18.767Z",
    "count": 0,
-   "note": "fetch failed"
+   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   },
   "library": {
    "name": "도서관",
    "ok": false,
-   "tried": "2026-12-29T06:04:19.287Z",
+   "tried": "2026-12-29T06:10:18.767Z",
    "count": 0,
-   "note": "fetch failed"
+   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   },
   "museum": {
    "name": "박물관·미술관",
    "ok": false,
-   "tried": "2026-12-29T06:04:19.287Z",
+   "tried": "2026-12-29T06:10:18.767Z",
    "count": 0,
-   "note": "fetch failed"
+   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   },
   "tour": {
    "name": "한국관광공사 축제",
    "ok": false,
-   "tried": "2026-12-29T06:04:19.287Z",
+   "tried": "2026-12-29T06:10:18.767Z",
    "count": 0,
-   "note": "fetch failed"
+   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   }
  }
 }
