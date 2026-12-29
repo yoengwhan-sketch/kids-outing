@@ -2,38 +2,33 @@
  "sources": {
   "event": {
    "name": "공연행사",
-   "ok": false,
-   "tried": "2026-12-29T06:10:18.767Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
+   "ok": true,
+   "at": "2026-12-29T06:15:56.941Z",
+   "count": 10737
   },
   "park": {
    "name": "도시공원",
-   "ok": false,
-   "tried": "2026-12-29T06:10:18.767Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
+   "ok": true,
+   "at": "2026-12-29T06:15:56.941Z",
+   "count": 908
   },
   "library": {
    "name": "도서관",
-   "ok": false,
-   "tried": "2026-12-29T06:10:18.767Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
+   "ok": true,
+   "at": "2026-12-29T06:15:56.941Z",
+   "count": 3619
   },
   "museum": {
    "name": "박물관·미술관",
-   "ok": false,
-   "tried": "2026-12-29T06:10:18.767Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
+   "ok": true,
+   "at": "2026-12-29T06:15:56.941Z",
+   "count": 1073
   },
   "tour": {
    "name": "한국관광공사 축제",
-   "ok": false,
-   "tried": "2026-12-29T06:10:18.767Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
+   "ok": true,
+   "at": "2026-12-29T06:15:56.941Z",
+   "count": 54
   }
  }
 }
