@@ -10,7 +10,8 @@
 ## 처음 한 번 할 일
 1. 공공데이터포털에서 자료를 활용신청한다: 15101578, 15013106, 15017323, 15013109, 15012890, 15138937(문화정보, 없어도 작동)
 2. Settings > Secrets and variables > Actions 에 `DATA_GO_KR_KEY` 이름으로 인증키를 넣는다. 코드나 문서에는 적지 않는다.
-3. Settings > Pages 의 Source 를 GitHub Actions 로 고른다.
+3. (선택) 서울 열린데이터광장 인증키를 `SEOUL_KEY`로 넣으면 서울 행사가 들어온다.
+4. Settings > Pages 의 Source 를 GitHub Actions 로 고른다.
 
 ## 자료와 조건
 한국관광공사 국문 관광정보 서비스, 전국공연행사, 전국박물관미술관, 전국도서관, 전국도시공원 표준데이터, 한눈에보는문화정보(공공데이터포털). 날씨는 Open-Meteo(무료는 비상업용).

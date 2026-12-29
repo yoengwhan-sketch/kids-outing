@@ -33,6 +33,7 @@ jobs:
         run: node scripts/fetch.mjs
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
           FORCE: ${{ matrix.try == 1 && inputs.force }}
       - name: 받은 자료 저장
         run: |

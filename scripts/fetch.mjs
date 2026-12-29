@@ -81,10 +81,15 @@ MAP.culture=(r,i={})=>{const t=clean(r.title,90),s=day(r.startDate),e=day(r.endD
  const m=minAge((t+' '+d).match(/[^.]{0,12}(\d+\s*(세|개월)\s*이상|미취학[^.]{0,8}불가)/)?.[0]);if(m>12)return null;
  return pack({id:id('c',r.seq),src:'culture',...w,t,v,s,e,d,fee:fee(ft),ft,min:m,io:io(v)||(/전시|연극|뮤지컬|음악|무용|국악/.test(r.realmName||'')?'in':''),kid:+forKid(t+' '+d),u:web(i.url)||web(i.placeUrl),tel:clean(i.phone,30),k:/전시|미술/.test(r.realmName||'')?'expo':'show'})};
 
+/* 서울시 문화행사 정보 (서울 열린데이터광장, 매일 갱신) */
+MAP.seoul=r=>{const t=clean(r.TITLE,90),s=day(r.STRTDATE),e=day(r.END_DATE)||s,ag=clean(r.USE_TRGT,60),d=clean(r.PROGRAM||r.ETC_DESC),m=minAge(ag);if(!t||!s||ADULT.test(t+' '+ag)||m>12)return null;
+ const free=/무료/.test(r.IS_FREE||''),ft=clean(r.USE_FEE,120),f=fee(ft),g=clean(r.GUNAME,20);let p=spot(r.LAT,r.LOT);if(!p.la)p=spot(r.LOT,r.LAT);
+ return pack({id:id('s',t,s,r.PLACE),src:'seoul',sd:'서울특별시',sg:/구$/.test(g)?g:'',...p,t,v:clean(r.PLACE,70),s,e,h:clean(r.PRO_TIME,80),d,fee:free?(f==='paid'||f==='part'?'ask':f==='most'?'most':'free'):f==='free'?'ask':f==='ask'&&/유료/.test(r.IS_FREE||'')?'paid':f,ft:ft||clean(r.IS_FREE),ag,min:m,io:io(clean(r.PLACE))||io(t),kid:+(forKid([t,ag].join(' '))||/교육|체험/.test(r.CODENAME||'')&&!/성인/.test(ag)),u:web(r.HMPG_ADDR)||web(r.ORG_LINK),k:/전시|미술/.test(r.CODENAME||'')?'expo':/축제/.test(r.CODENAME||'')?'fest':'show'})};
+
 const STD={event:['tn_pubr_public_pblprfr_event_info_api','공연행사'],museum:['tn_pubr_public_museum_artgr_info_api','박물관·미술관'],library:['tn_pubr_public_lbrry_api','도서관'],park:['tn_pubr_public_cty_park_info_api','도시공원']};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text();let j;try{j=JSON.parse(t)}catch{const m=t.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]+)/);throw new Error(m?m[1]:'HTTP '+r.status+' JSON 아님')}
-  const h=j.response?.header||j.header||j,c=String(h.resultCode??'');if(c&&!/^0+$/.test(c)){const e=new Error(c+' '+(h.resultMsg||''));e.stop=/^(3|03|20|30|31|22)$/.test(c);throw e}return j.response?.body||j.body||{}}
+  const h=j.response?.header||j.header||j,c=String(h.resultCode??'');if(c&&!/^0+$/.test(c)){const e=new Error(c+' '+(h.resultMsg||''));e.stop=/^(3|03|20|30|31|22)$/.test(c);throw e}return j.response?.body||j.body||j}
  catch(e){err=e;if(e.stop)break;await wait((+process.env.WAIT||2000)*(i+1))}}throw new Error(err.message+(err.cause?.code?' '+err.cause.code:''))}
 async function getXml(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text(),c=t.match(/<(?:resultCode|returnReasonCode)>\s*(\d+)/)?.[1];
  if(r.status===401||r.status===403||c&&!/^0+$/.test(c)){const e=new Error((c||r.status)+' '+(t.match(/<(?:returnAuthMsg|resultMsg)>([^<]+)/)?.[1]||'허락되지 않음'));e.stop=true;e.auth=r.status===401||r.status===403||/^(20|30)$/.test(c||'');throw e}if(!r.ok||!t.includes('<'))throw new Error('HTTP '+r.status);return t}
@@ -125,9 +130,14 @@ async function main(){
    try{calls++;const i=xml(await getXml(`${B}detail2?${c}&seq=${encodeURIComponent(r.seq)}`,2))[0]||{};next[r.seq]=Object.fromEntries(['price','contents1','placeAddr','url','placeUrl','phone','gpsX','gpsY'].filter(k=>i[k]).map(k=>[k,/rl$/.test(k)?web(i[k]):clean(i[k],400)]));await wait(60)}catch{bad++}}
   await writeFile(new URL('culture.json',DIR),JSON.stringify(next));done('culture','문화정보',l.map(r=>MAP.culture(r,next[r.seq])).filter(Boolean));
  }catch(e){if(!st.sources.culture?.at){console.log('문화정보 건너뜀 (신청 전이거나 연결 안 됨)',hide(e.message));delete st.sources.culture;got.culture=[]}else done('culture','문화정보',null,e.message)}
+ const sk=(process.env.SEOUL_KEY||'').trim();got.seoul=prev('seoul');
+ if(sk&&!fresh('seoul'))try{
+  const l=[];for(let a=1,total=1;a<=total&&a<=20000;a+=1000){const x=await get(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(sk)}/json/culturalEventInfo/${a}/${a+999}/`),o=x.culturalEventInfo;if(!o?.row)throw new Error(clean(x.RESULT?.CODE||'응답 형식이 다름'));total=+o.list_total_count||0;l.push(...o.row)}
+  done('seoul','서울시 문화행사',l.filter(r=>(day(r.END_DATE)||day(r.STRTDATE))>=kst()).map(r=>MAP.seoul(r)).filter(Boolean));
+ }catch(e){done('seoul','서울시 문화행사',null,e.message.split(sk).join('***'))}
  const near=got.museum.concat(got.library,got.park).filter(o=>o.la&&o.sg);
  for(const o of got.culture)if(o.la&&!o.sg){let b=null,d=.03;for(const p of near){const x=(p.la-o.la)**2+(p.ln-o.ln)**2*.63;if(x<d){d=x;b=p}}if(b){o.sd=b.sd;o.sg=b.sg}}
- const t=kst(),items=dedupe([...got.tour,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
+ const t=kst(),items=dedupe([...got.tour,...got.seoul,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
  await mkdir(DIR,{recursive:true});
  await writeFile(new URL('events.json',DIR),JSON.stringify({at:now,items}));await writeFile(new URL('places.json',DIR),JSON.stringify({at:now,items:places}));await writeFile(new URL('status.json',DIR),JSON.stringify(st,null,1));
  console.log(`행사 ${items.length}, 장소 ${places.length}`);if(Object.values(st.sources).some(x=>!x.ok)){console.error('아직 못 받은 자료가 있습니다.');process.exit(1)}
