@@ -12,7 +12,7 @@ export const day=s=>{const m=String(s??'').match(/^(\d{4})-?(\d\d)-?(\d\d)/);ret
 const hm=s=>{const m=String(s??'').match(/^(\d{1,2}):?(\d\d)/);return m&&(+m[1]||+m[2])?`${m[1].padStart(2,'0')}:${m[2]}`:''};
 const span=(a,b)=>hm(a)&&hm(b)?`${hm(a)}~${hm(b)}`:hm(a);
 
-const SHORT={서울:'서울특별시',부산:'부산광역시',대구:'대구광역시',인천:'인천광역시',광주:'전남광주통합특별시',대전:'대전광역시',울산:'울산광역시',세종:'세종특별자치시',세종시:'세종특별자치시',경기:'경기도',강원:'강원특별자치도',강원도:'강원특별자치도',충북:'충청북도',충남:'충청남도',전북:'전북특별자치도',전라북도:'전북특별자치도',전남:'전남광주통합특별시',경북:'경상북도',경남:'경상남도',제주:'제주특별자치도',세종특별시:'세종특별자치시',광주광역시:'전남광주통합특별시',전라남도:'전남광주통합특별시',제주도:'제주특별자치도'};
+const SHORT={서울:'서울특별시',부산:'부산광역시',대구:'대구광역시',인천:'인천광역시',광주:'전남광주통합특별시',대전:'대전광역시',울산:'울산광역시',세종:'세종특별자치시',세종시:'세종특별자치시',경기:'경기도',강원:'강원특별자치도',강원도:'강원특별자치도',충북:'충청북도',충남:'충청남도',전북:'전북특별자치도',전라북도:'전북특별자치도',전남:'전남광주통합특별시',경북:'경상북도',경남:'경상남도',제주:'제주특별자치도',세종특별시:'세종특별자치시',경개도:'경기도',광주광역시:'전남광주통합특별시',전라남도:'전남광주통합특별시',제주도:'제주특별자치도'};
 export function region(addr){
  const w=clean(addr,200).split(' ');if(!w[0])return['',''];
  let sd=SHORT[w[0]]||w[0];if(!/(특별시|광역시|자치시|자치도|도)$/.test(sd))return['',''];
@@ -124,7 +124,7 @@ async function main(){
   for(const r of l.filter(r=>MAP.culture(r)).sort((x,y)=>rank(x)-rank(y))){const h=old[r.seq];if(h){next[r.seq]=h;continue}if(calls>=450||bad>=5)continue;
    try{calls++;const i=xml(await getXml(`${B}detail2?${c}&seq=${encodeURIComponent(r.seq)}`,2))[0]||{};next[r.seq]=Object.fromEntries(['price','contents1','placeAddr','url','placeUrl','phone','gpsX','gpsY'].filter(k=>i[k]).map(k=>[k,/rl$/.test(k)?web(i[k]):clean(i[k],400)]));await wait(60)}catch{bad++}}
   await writeFile(new URL('culture.json',DIR),JSON.stringify(next));done('culture','문화정보',l.map(r=>MAP.culture(r,next[r.seq])).filter(Boolean));
- }catch(e){if(e.auth&&!st.sources.culture?.at){console.log('문화정보 아직 신청 전이라 건너뜀');delete st.sources.culture;got.culture=[]}else done('culture','문화정보',null,e.message)}
+ }catch(e){if(!st.sources.culture?.at){console.log('문화정보 건너뜀 (신청 전이거나 연결 안 됨)',hide(e.message));delete st.sources.culture;got.culture=[]}else done('culture','문화정보',null,e.message)}
  const near=got.museum.concat(got.library,got.park).filter(o=>o.la&&o.sg);
  for(const o of got.culture)if(o.la&&!o.sg){let b=null,d=.03;for(const p of near){const x=(p.la-o.la)**2+(p.ln-o.ln)**2*.63;if(x<d){d=x;b=p}}if(b){o.sd=b.sd;o.sg=b.sg}}
  const t=kst(),items=dedupe([...got.tour,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);

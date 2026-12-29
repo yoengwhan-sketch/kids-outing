@@ -51,13 +51,20 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
-      - id: deploy
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: 올리기가 실패하면 잠시 뒤 한 번 더
+        if: steps.first.outcome == 'failure'
+        run: sleep 40
+      - id: second
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: 못 받은 자료가 있으면 알림
         run: |
