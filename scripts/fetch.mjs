@@ -87,6 +87,11 @@ MAP.seoul=r=>{const t=clean(r.TITLE,90),s=day(r.STRTDATE),e=day(r.END_DATE)||s,a
  const free=/무료/.test(r.IS_FREE||''),ft=clean(r.USE_FEE,120),f=fee(ft),g=clean(r.GUNAME,20);let p=spot(r.LAT,r.LOT);if(!p.la)p=spot(r.LOT,r.LAT);
  return pack({id:id('s',t,s,r.PLACE),src:'seoul',sd:'서울특별시',sg:/구$/.test(g)?g:'',...p,t,v:clean(r.PLACE,70),s,e,h:clean(r.PRO_TIME,80),d,fee:free?(f==='paid'||f==='part'?'ask':f==='most'?'most':'free'):f==='free'?'ask':f==='ask'&&/유료/.test(r.IS_FREE||'')?'paid':f,ft:ft||clean(r.IS_FREE),ag,min:m,io:io(clean(r.PLACE))||io(t),kid:+(forKid([t,ag].join(' '))||/교육|체험/.test(r.CODENAME||'')&&!/성인/.test(ag)),u:web(r.HMPG_ADDR)||web(r.ORG_LINK),k:/전시|미술/.test(r.CODENAME||'')?'expo':/축제/.test(r.CODENAME||'')?'fest':'show'})};
 
+/* 쇼핑몰, 백화점, 아울렛, 대형마트 (관광공사 쇼핑 자료). 면세점은 뺀다 */
+export const mallKind=r=>{const c=r.lclsSystm3||'',t=clean(r.title,90);if(/면세/.test(t))return'';if(c==='SH010100')return'dept';if(c==='SH020200')return'outlet';if(c==='SH020100')return'mall';if(c.startsWith('SH03'))return'mart';return''};
+MAP.mall=(r,i={})=>{const t=clean(r.title,80),k=mallKind(r);if(!t||!k)return null;
+ return pack({id:id('g',r.contentid),src:'mall',...where(clean([r.addr1,r.addr2].filter(Boolean).join(' '),120),r.mapy,r.mapx),t,k:'mall',mk:k,h:clean(i.opentime,120),off:clean(i.restdateshopping,80),pk:clean([i.parkingshopping,i.parkingfeeshopping].filter(Boolean).join(' '),120),bb:clean(i.chkbabycarriageshopping,60),d:clean(i.shopguide,140),io:'in',tel:clean(r.tel||i.infocentershopping,60)})};
+
 const STD={event:['tn_pubr_public_pblprfr_event_info_api','공연행사'],museum:['tn_pubr_public_museum_artgr_info_api','박물관·미술관'],library:['tn_pubr_public_lbrry_api','도서관'],park:['tn_pubr_public_cty_park_info_api','도시공원']};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text();let j;try{j=JSON.parse(t)}catch{const m=t.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]+)/);throw new Error(m?m[1]:'HTTP '+r.status+' JSON 아님')}
@@ -123,6 +128,13 @@ async function main(){
   await mkdir(DIR,{recursive:true});await writeFile(new URL('intro.json',DIR),JSON.stringify(next));
   done('tour','한국관광공사 축제',l.map(r=>MAP.tour(r,next[r.contentid]?.i)).filter(Boolean));
  }catch(e){done('tour','한국관광공사 축제',null,e.message)}
+ if(!fresh('mall'))try{
+  const T='https://apis.data.go.kr/B551011/KorService2/',c=`serviceKey=${key}&MobileOS=ETC&MobileApp=KidsOuting&_type=json`,l=(await pages((n,z)=>`${T}areaBasedList2?${c}&arrange=A&contentTypeId=38&lclsSystm1=SH&pageNo=${n}&numOfRows=${z}`,1000)).filter(mallKind);
+  const old=await read('mall-intro.json',{}),next={};let calls=0,bad=0;
+  for(const r of l){const h=old[r.contentid];if(h&&h.m===r.modifiedtime){next[r.contentid]=h;continue}if(calls>=400||bad>=5){if(h)next[r.contentid]=h;continue}
+   try{calls++;const x=rowsOf(await get(`${T}detailIntro2?${c}&contentId=${r.contentid}&contentTypeId=38`,2))[0]||{};next[r.contentid]={m:r.modifiedtime,i:Object.fromEntries(['opentime','restdateshopping','parkingshopping','chkbabycarriageshopping','shopguide','infocentershopping'].filter(k=>x[k]).map(k=>[k,clean(x[k],300)]))};await wait(60)}catch{bad++;if(h)next[r.contentid]=h}}
+  await writeFile(new URL('mall-intro.json',DIR),JSON.stringify(next));done('mall','쇼핑 시설',l.map(r=>MAP.mall(r,next[r.contentid]?.i)).filter(Boolean));
+ }catch(e){done('mall','쇼핑 시설',null,e.message)}
  if(!fresh('culture'))try{
   const B='https://apis.data.go.kr/B553457/cultureinfo/',c=`serviceKey=${key}`,a=kst().replace(/-/g,''),b=kst(45).replace(/-/g,''),l=[];
   for(let n=1,total=1;l.length<total&&n<=12;n++){const x=await getXml(`${B}period2?${c}&from=${a}&to=${b}&PageNo=${n}&numOfrows=500`),q=xml(x);total=+(x.match(/<totalCount>(\d+)/)?.[1]||0);if(!q.length)break;l.push(...q)}
@@ -138,7 +150,7 @@ async function main(){
  }catch(e){done('seoul','서울시 문화행사',null,e.message.split(sk).join('***'))}
  const near=got.museum.concat(got.library,got.park).filter(o=>o.la&&o.sg);
  for(const o of got.culture)if(o.la&&!o.sg){let b=null,d=.03;for(const p of near){const x=(p.la-o.la)**2+(p.ln-o.ln)**2*.63;if(x<d){d=x;b=p}}if(b){o.sd=b.sd;o.sg=b.sg}}
- const t=kst(),items=dedupe([...got.tour,...got.seoul,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
+ const t=kst(),items=dedupe([...got.tour,...got.seoul,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park,...got.mall]);
  await mkdir(DIR,{recursive:true});
  await writeFile(new URL('events.json',DIR),JSON.stringify({at:now,items}));await writeFile(new URL('places.json',DIR),JSON.stringify({at:now,items:places}));await writeFile(new URL('status.json',DIR),JSON.stringify(st,null,1));
  console.log(`행사 ${items.length}, 장소 ${places.length}`);if(Object.values(st.sources).some(x=>!x.ok)){console.error('아직 못 받은 자료가 있습니다.');process.exit(1)}
