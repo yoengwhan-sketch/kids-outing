@@ -12,7 +12,7 @@ export const day=s=>{const m=String(s??'').match(/^(\d{4})-?(\d\d)-?(\d\d)/);ret
 const hm=s=>{const m=String(s??'').match(/^(\d{1,2}):?(\d\d)/);return m&&(+m[1]||+m[2])?`${m[1].padStart(2,'0')}:${m[2]}`:''};
 const span=(a,b)=>hm(a)&&hm(b)?`${hm(a)}~${hm(b)}`:hm(a);
 
-const SHORT={서울:'서울특별시',부산:'부산광역시',대구:'대구광역시',인천:'인천광역시',광주:'광주광역시',대전:'대전광역시',울산:'울산광역시',세종:'세종특별자치시',세종시:'세종특별자치시',경기:'경기도',강원:'강원특별자치도',강원도:'강원특별자치도',충북:'충청북도',충남:'충청남도',전북:'전북특별자치도',전라북도:'전북특별자치도',전남:'전라남도',경북:'경상북도',경남:'경상남도',제주:'제주특별자치도',제주도:'제주특별자치도'};
+const SHORT={서울:'서울특별시',부산:'부산광역시',대구:'대구광역시',인천:'인천광역시',광주:'전남광주통합특별시',대전:'대전광역시',울산:'울산광역시',세종:'세종특별자치시',세종시:'세종특별자치시',경기:'경기도',강원:'강원특별자치도',강원도:'강원특별자치도',충북:'충청북도',충남:'충청남도',전북:'전북특별자치도',전라북도:'전북특별자치도',전남:'전남광주통합특별시',경북:'경상북도',경남:'경상남도',제주:'제주특별자치도',세종특별시:'세종특별자치시',광주광역시:'전남광주통합특별시',전라남도:'전남광주통합특별시',제주도:'제주특별자치도'};
 export function region(addr){
  const w=clean(addr,200).split(' ');if(!w[0])return['',''];
  let sd=SHORT[w[0]]||w[0];if(!/(특별시|광역시|자치시|자치도|도)$/.test(sd))return['',''];
@@ -22,10 +22,11 @@ export function region(addr){
 }
 const spot=(la,ln)=>{la=+la;ln=+ln;return la>32.5&&la<39&&ln>124&&ln<132.1?{la:+la.toFixed(5),ln:+ln.toFixed(5)}:{}};
 
-/* 요금: free 무료, part 일부만 무료, paid 유료, ask 확인 필요 */
+/* 요금: free 무료, most 들어가는 것은 무료이고 안에서 일부 유료, part 일부만 무료, paid 유료, ask 확인 필요 */
 export function fee(text){
  const t=clean(text,300);if(!t)return'ask';
  const no=/무료\s*(가|는)?\s*(아님|아닙|불가|없)/.test(t),free=/무료|공짜/.test(t)&&!no,won=/[1-9][\d,]*\s*(원|천원|만\s*원)|유료/.test(t)||/^[1-9][\d,]*$/.test(t);
+ if(free&&/^[-\s\[○※]*((입장|관람)(료)?\s*)?무료(?!\s*:)/.test(t)&&!/^[^(]*무료\s*\/\s*[1-9]/.test(t)&&(won||/일부|체험|부스/.test(t)))return'most';
  if(free)return won||/(회원|학생|경로|장애|유공|미만|이하|이상|어린이|미취학|도민|시민|군민|구민|주민|주차|셔틀|체험)[^.,/]{0,12}무료|일부\s*무료|무료\s*(체험|주차)/.test(t)?'part':'free';
  if(won)return'paid';
  return /^0\s*원?$/.test(t)?'free':'ask';
@@ -41,39 +42,53 @@ export function minAge(text){
  return null;
 }
 const KID=/어린이|아이와|아이들|유아|영유아|아동|키즈|가족|동화|인형극|초등|방학|동요|그림책|만들기|놀이|체험|마술|버블|과학|공룡|곤충/;
-const ADULT=/19\s*금|성인\s*(대상|전용)|청소년\s*관람\s*불가|맥주|와인|소주|주류|막걸리/;
+const ADULT=/근로자|산업안전|정기교육|학교\s*연계|바이어|박람회|페어|마라톤|채용|직무|19\s*금|성인\s*(대상|전용)|청소년\s*관람\s*불가|맥주|와인|소주|주류|막걸리/;
 export const forKid=t=>KID.test(t);
 const IN=/공연장|극장|아트홀|홀\b|홀$|회관|도서관|박물관|미술관|전시|센터|체육관|실내|강당/,OUT=/공원|광장|야외|일원|일대|거리|해변|해수욕장|숲|수목원|운동장|하천|천변|둔치|잔디/;
 const io=t=>OUT.test(t)?'out':IN.test(t)?'in':'';
 const id=(...a)=>{const s=a.join('|').replace(/\s/g,'');let x=5381,y=52711;for(const c of s){const n=c.codePointAt(0);x=(x*33^n)>>>0;y=(y*31+n)>>>0}return x.toString(36)+y.toString(36)};
-const pack=o=>{for(const k in o)if(o[k]===''||o[k]==null||o[k]===0&&k==='kid')delete o[k];return o};
+const pack=o=>{for(const k in o)if(o[k]===''||o[k]==null||o[k]===0&&/^(kid|sm|apt)$/.test(k))delete o[k];return o};
 /* 표준데이터는 필드 이름을 fcltyNm 또는 FCLTY_NM 으로 준다 */
 const low=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k.replace(/_/g,'').toLowerCase(),v]));
-const base=(o,src)=>{const a=clean(o.rdnmadr||o.lnmadr,120),[sd,sg]=region(a);return{src,a,sd,sg,...spot(o.latitude,o.longitude)}};
+/* 2026년 7월에 나뉜 인천의 구. 옛 주소로 남은 자료를 좌표로 새 이름에 맞춘다 (아라뱃길 북쪽은 검단구, 섬 쪽은 영종구) */
+export const newGu=(sd,sg,p)=>sd!=='인천광역시'||!p.la?sg:sg==='서구'?p.la>37.567?'검단구':'서해구':sg==='중구'?p.ln<126.58?'영종구':'제물포구':sg==='동구'?'제물포구':sg;
+const where=(a,la,ln)=>{const[sd,sg]=region(a),p=spot(la,ln);return{a,sd,sg:newGu(sd,sg,p),...p}};
+const base=(o,src)=>({src,...where(clean(o.rdnmadr||o.lnmadr,120),o.latitude,o.longitude)});
 
 export const MAP={
- event(r){const o=low(r),t=clean(o.eventnm,90),s=day(o.eventstartdate),e=day(o.eventenddate)||s,all=[t,o.eventco,o.entncage].join(' ');if(!t||!s||ADULT.test(all))return null;
+ event(r){const o=low(r),t=clean(o.eventnm,90),s=day(o.eventstartdate),e=day(o.eventenddate)||s,all=[t,o.eventco,o.entncage].join(' ');if(!t||!s||ADULT.test(all)||minAge(o.entncage)>12)return null;
   const ft=clean([o.chrgeinfo,o.admfee].filter(Boolean).filter((x,i,l)=>l.indexOf(x)===i).join(' / '),120);
   return pack({id:id('e',t,s,o.opar),...base(o,'event'),t,v:clean(o.opar,70),s,e,h:span(o.eventstarttime,o.eventendtime),d:clean(o.eventco),fee:fee(ft),ft,ag:clean(o.entncage,60),min:minAge(o.entncage),io:io(clean(o.opar))||io(t),kid:+forKid(all),bk:clean(o.advantkinfo,80),u:web(o.homepageurl),tel:clean(o.phonenumber,30),k:'show'})},
- tour(r,i={}){const t=clean(r.title,90),s=day(r.eventstartdate),e=day(r.eventenddate)||s,all=[t,i.program,i.agelimit,i.subevent].join(' ');if(!t||!s||ADULT.test(t+(i.agelimit||'')))return null;
-  const a=clean([r.addr1,r.addr2].filter(Boolean).join(' '),120),[sd,sg]=region(a),v=clean(i.eventplace,70),ft=clean(i.usetimefestival,120);
-  return pack({id:id('t',r.contentid),src:'tour',a,sd,sg,...spot(r.mapy,r.mapx),t,v,s,e,h:clean(i.playtime,80),d:clean(i.program),fee:fee(ft),ft,ag:clean(i.agelimit,60),min:minAge(i.agelimit),io:io(v)||'out',kid:+forKid(all),bk:clean(i.bookingplace,80),u:web(i.eventhomepage),tel:clean(r.tel||i.sponsor1tel,40),k:'fest'})},
+ tour(r,i={}){const t=clean(r.title,90),s=day(r.eventstartdate),e=day(r.eventenddate)||s,all=[t,i.program,i.agelimit,i.subevent].join(' ');if(!t||!s||ADULT.test(t+(i.agelimit||''))||minAge(i.agelimit)>12)return null;
+  const v=clean(i.eventplace,70),ft=clean(i.usetimefestival,120);
+  return pack({id:id('t',r.contentid),src:'tour',...where(clean([r.addr1,r.addr2].filter(Boolean).join(' '),120),r.mapy,r.mapx),t,v,s,e,h:clean(i.playtime,80),d:clean(i.program),fee:fee(ft),ft,ag:clean(i.agelimit,60),min:minAge(i.agelimit),io:io(v)||io(t)||(/축제|해맞이|해돋이/.test(t)?'out':''),kid:+forKid(all),bk:clean(i.bookingplace,80),u:web(i.eventhomepage),tel:clean(r.tel||i.sponsor1tel,40),k:'fest'})},
  museum(r){const o=low(r),t=clean(o.fcltynm,80);if(!t)return null;const n=x=>/^\s*\d[\d,]*\s*원?\s*$/.test(String(x??''))?+String(x).replace(/\D/g,''):null,A=n(o.adultchrge),C=n(o.childchrge),x=clean(o.etcchrgeinfo,90);
-  let f='ask';if(A===0&&C===0)f=fee(x)==='paid'||fee(x)==='part'?'part':'free';else if(C===0&&A>0)f='kid';else if(A>0||C>0)f='paid';else if(x)f=fee(x);
+  let f='ask';const pub=/[시군구도청]$|시청|군청|구청|공단|공사|재단|국립|시립|도립|군립|구립|대학|교육|문화원|연구원|박물관사업소|사업소|관리소|위원회|은행|부$/.test(clean(o.operinstitutionnm))||/국립|시립|도립|군립|구립|대학/.test(t);
+  if(A===0&&C===0)f=['paid','part','most'].includes(fee(x))?'part':pub||fee(x)==='free'?'free':'ask';else if(C===0&&A>0)f='kid';else if(A>0||C>0)f='paid';else if(x)f=fee(x);
   const won=v=>v===0?'무료':v.toLocaleString('en')+'원',ft=[C!=null&&f!=='ask'?'어린이 '+won(C):'',A!=null&&f!=='ask'?'어른 '+won(A):'',x].filter(Boolean).join(', ');
   return pack({id:id('m',t,o.rdnmadr||o.lnmadr),...base(o,'museum'),t,h:[span(o.weekdayoperopenhhmm,o.weekdayopercolsehhmm)&&'평일 '+span(o.weekdayoperopenhhmm,o.weekdayopercolsehhmm),span(o.holidayoperopenhhmm,o.holidaycloseopenhhmm)&&'공휴일 '+span(o.holidayoperopenhhmm,o.holidaycloseopenhhmm)].filter(Boolean).join(', '),off:clean(o.rstdeinfo,80),d:clean(o.fcltyintrcn),fee:f,ft,io:'in',kid:+forKid(t),u:web(o.homepageurl),tel:clean(o.operphonenumber||o.phonenumber,30),k:/과학|천문|우주|체험/.test(t)?'science':'museum'})},
  library(r){const o=low(r),t=clean(o.lbrrynm,80);if(!t||/교도소|병영|점자/.test(t))return null;const kid=/어린이|기적/.test(t+clean(o.lbrryse));
   const x=[['평일',o.weekdayoperopenhhmm,o.weekdayopercolsehhmm],['토',o.satoperoperopenhhmm,o.satoperclosehhmm],['공휴일',o.holidayoperopenhhmm,o.holidaycloseopenhhmm]].filter(x=>span(x[1],x[2])).map(x=>x[0]+' '+span(x[1],x[2])).join(', ');
-  return pack({id:id('l',t,o.rdnmadr),...base(o,'library'),t,h:x,off:clean(o.closeday,80),fee:'free',ft:'책 읽기와 열람 무료',io:'in',kid:+kid,u:web(o.homepageurl),tel:clean(o.phonenumber,30),k:'library'})},
+  return pack({id:id('l',t,o.rdnmadr),...base(o,'library'),t,h:x,off:clean(o.closeday,80),fee:'free',ft:'책 읽기와 열람 무료',io:'in',kid:+kid,u:web(o.homepageurl),tel:clean(o.phonenumber,30),k:'library',sm:+(/작은/.test(t+clean(o.lbrryse))),apt:+/아파트|APT|단지\s*내|관리동/i.test(clean(o.rdnmadr||o.lnmadr,200)+t)})},
  park(r){const o=low(r),t=clean(o.parknm,60),p=clean(o.amsmtfclty,90).replace(/\+/g,', '),ar=parseFloat(String(o.parkar||'').replace(/,/g,''));if(!t||!p||/^(없음|-|0)$/.test(p)||!(ar>=10000))return null;
   return pack({id:id('p',t,o.lnmadr||o.rdnmadr),...base(o,'park'),t,d:'놀이 시설: '+p,fee:'free',ft:'공원 입장 무료',io:'out',kid:1,tel:clean(o.phonenumber,30),k:'park'})},
 };
+
+/* 문화정보(한눈에보는문화정보)는 XML 로만 온다 */
+export const xml=(t,tag='item')=>[...String(t).matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`,'g'))].map(m=>Object.fromEntries([...m[1].matchAll(/<(\w+)>([\s\S]*?)<\/\1>/g)].map(x=>[x[1],x[2].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/,'$1')])));
+MAP.culture=(r,i={})=>{const t=clean(r.title,90),s=day(r.startDate),e=day(r.endDate)||s,d=clean(clean(i.contents1,2000)),all=[t,d,r.realmName].join(' ');if(!t||!s||ADULT.test(t)||r.realmName==='영화')return null;
+ const v=clean(r.place,70),ft=clean(i.price,120),w=where(clean(i.placeAddr,120),r.gpsY||i.gpsY,r.gpsX||i.gpsX);if(!w.sd)[w.sd]=region((r.area||'')+' ');
+ const m=minAge((t+' '+d).match(/[^.]{0,12}(\d+\s*(세|개월)\s*이상|미취학[^.]{0,8}불가)/)?.[0]);if(m>12)return null;
+ return pack({id:id('c',r.seq),src:'culture',...w,t,v,s,e,d,fee:fee(ft),ft,min:m,io:io(v)||(/전시|연극|뮤지컬|음악|무용|국악/.test(r.realmName||'')?'in':''),kid:+forKid(t+' '+d),u:web(i.url)||web(i.placeUrl),tel:clean(i.phone,30),k:/전시|미술/.test(r.realmName||'')?'expo':'show'})};
 
 const STD={event:['tn_pubr_public_pblprfr_event_info_api','공연행사'],museum:['tn_pubr_public_museum_artgr_info_api','박물관·미술관'],library:['tn_pubr_public_lbrry_api','도서관'],park:['tn_pubr_public_cty_park_info_api','도시공원']};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text();let j;try{j=JSON.parse(t)}catch{const m=t.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]+)/);throw new Error(m?m[1]:'HTTP '+r.status+' JSON 아님')}
   const h=j.response?.header||j.header||j,c=String(h.resultCode??'');if(c&&!/^0+$/.test(c)){const e=new Error(c+' '+(h.resultMsg||''));e.stop=/^(3|03|20|30|31|22)$/.test(c);throw e}return j.response?.body||j.body||{}}
- catch(e){err=e;if(e.stop)break;await wait(2000*(i+1))}}throw new Error(err.message+(err.cause?.code?' '+err.cause.code:''))}
+ catch(e){err=e;if(e.stop)break;await wait((+process.env.WAIT||2000)*(i+1))}}throw new Error(err.message+(err.cause?.code?' '+err.cause.code:''))}
+async function getXml(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text(),c=t.match(/<(?:resultCode|returnReasonCode)>\s*(\d+)/)?.[1];
+ if(r.status===401||r.status===403||c&&!/^0+$/.test(c)){const e=new Error((c||r.status)+' '+(t.match(/<(?:returnAuthMsg|resultMsg)>([^<]+)/)?.[1]||'허락되지 않음'));e.stop=true;e.auth=r.status===401||r.status===403||/^(20|30)$/.test(c||'');throw e}if(!r.ok||!t.includes('<'))throw new Error('HTTP '+r.status);return t}
+ catch(e){err=e;if(e.stop)break;await wait((+process.env.WAIT||2000)*(i+1))}}const e=new Error(err.message+(err.cause?.code?' '+err.cause.code:''));e.auth=err.auth;throw e}
 const rowsOf=b=>{const i=b.items?.item??b.items;return Array.isArray(i)?i:i&&typeof i==='object'?[i]:[]};
 async function pages(make,size){let all=[],n=1,total=1;while(all.length<total&&n<=80){const b=await get(make(n,size)),r=rowsOf(b);total=+b.totalCount||0;if(!r.length)break;all.push(...r);n++}
  if(all.length<total*.9)throw new Error(`일부만 받음 ${all.length}/${total}`);return all}
@@ -88,9 +103,9 @@ async function main(){
  const raw=(process.env.DATA_GO_KR_KEY||'').trim();if(!raw){console.error('DATA_GO_KR_KEY 가 없습니다. 저장소 Settings > Secrets and variables > Actions 에 넣어 주세요.');process.exit(1)}
  const key=encodeURIComponent(/%[0-9a-f]{2}/i.test(raw)?decodeURIComponent(raw):raw),hide=s=>String(s).split(key).join('***').split(raw).join('***');
  const ev0=await read('events.json',{items:[]}),pl0=await read('places.json',{items:[]}),st=await read('status.json',{sources:{}}),intro=await read('intro.json',{});
- const prev=s=>[...ev0.items,...pl0.items].filter(o=>o.src===s),got={},now=new Date().toISOString();let good=0;
- const done=(s,name,list,note)=>{const was=prev(s);if(keep(list,was)){got[s]=list;st.sources[s]={name,ok:true,at:now,count:list.length};good++}else{got[s]=was;st.sources[s]={...st.sources[s],name,ok:false,tried:now,count:was.length,note:hide(note||'받은 자료가 너무 적음')}}console.log(name,st.sources[s].ok?'성공':'실패',st.sources[s].count,st.sources[s].ok?'':st.sources[s].note)};
- const fresh=s=>{const x=st.sources[s];if(process.env.FORCE==='true'||!x?.ok||Date.now()-Date.parse(x.at)>FRESH)return false;got[s]=prev(s);good++;console.log(x.name,'이미 받음',x.count);return true};
+ const prev=s=>[...ev0.items,...pl0.items].filter(o=>o.src===s),got={},now=new Date().toISOString();
+ const done=(s,name,list,note)=>{const was=prev(s);if(keep(list,was)){got[s]=list;st.sources[s]={name,ok:true,at:now,count:list.length}}else{got[s]=was;st.sources[s]={...st.sources[s],name,ok:false,tried:now,count:was.length,note:hide(note||'받은 자료가 너무 적음')}}console.log(name,st.sources[s].ok?'성공':'실패',st.sources[s].count,st.sources[s].ok?'':st.sources[s].note)};
+ const fresh=s=>{const x=st.sources[s];if(process.env.FORCE==='true'||!x?.ok||Date.now()-Date.parse(x.at)>FRESH)return false;got[s]=prev(s);console.log(x.name,'이미 받음',x.count);return true};
  for(const[s,[ep,name]]of Object.entries(STD)){if(fresh(s))continue;try{done(s,name,(await pages((n,z)=>`https://api.data.go.kr/openapi/${ep}?serviceKey=${key}&pageNo=${n}&numOfRows=${z}&type=json`,1000)).map(r=>MAP[s](r)).filter(Boolean))}catch(e){done(s,name,null,e.message)}}
  if(!fresh('tour'))try{
   const T='https://apis.data.go.kr/B551011/KorService2/',c=`serviceKey=${key}&MobileOS=ETC&MobileApp=KidsOuting&_type=json`,t=kst();
@@ -102,9 +117,19 @@ async function main(){
   await mkdir(DIR,{recursive:true});await writeFile(new URL('intro.json',DIR),JSON.stringify(next));
   done('tour','한국관광공사 축제',l.map(r=>MAP.tour(r,next[r.contentid]?.i)).filter(Boolean));
  }catch(e){done('tour','한국관광공사 축제',null,e.message)}
- const t=kst(),items=dedupe([...got.tour,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
+ if(!fresh('culture'))try{
+  const B='https://apis.data.go.kr/B553457/cultureinfo/',c=`serviceKey=${key}`,a=kst().replace(/-/g,''),b=kst(45).replace(/-/g,''),l=[];
+  for(let n=1,total=1;l.length<total&&n<=12;n++){const x=await getXml(`${B}period2?${c}&from=${a}&to=${b}&PageNo=${n}&numOfrows=500`),q=xml(x);total=+(x.match(/<totalCount>(\d+)/)?.[1]||0);if(!q.length)break;l.push(...q)}
+  const old=await read('culture.json',{}),next={},rank=r=>(forKid(r.title)?0:1)+(day(r.startDate)>kst(14)?1:0);let calls=0,bad=0;
+  for(const r of l.filter(r=>MAP.culture(r)).sort((x,y)=>rank(x)-rank(y))){const h=old[r.seq];if(h){next[r.seq]=h;continue}if(calls>=450||bad>=5)continue;
+   try{calls++;const i=xml(await getXml(`${B}detail2?${c}&seq=${encodeURIComponent(r.seq)}`,2))[0]||{};next[r.seq]=Object.fromEntries(['price','contents1','placeAddr','url','placeUrl','phone','gpsX','gpsY'].filter(k=>i[k]).map(k=>[k,/rl$/.test(k)?web(i[k]):clean(i[k],400)]));await wait(60)}catch{bad++}}
+  await writeFile(new URL('culture.json',DIR),JSON.stringify(next));done('culture','문화정보',l.map(r=>MAP.culture(r,next[r.seq])).filter(Boolean));
+ }catch(e){if(e.auth&&!st.sources.culture?.at){console.log('문화정보 아직 신청 전이라 건너뜀');delete st.sources.culture;got.culture=[]}else done('culture','문화정보',null,e.message)}
+ const near=got.museum.concat(got.library,got.park).filter(o=>o.la&&o.sg);
+ for(const o of got.culture)if(o.la&&!o.sg){let b=null,d=.03;for(const p of near){const x=(p.la-o.la)**2+(p.ln-o.ln)**2*.63;if(x<d){d=x;b=p}}if(b){o.sd=b.sd;o.sg=b.sg}}
+ const t=kst(),items=dedupe([...got.tour,...got.culture,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
  await mkdir(DIR,{recursive:true});
  await writeFile(new URL('events.json',DIR),JSON.stringify({at:now,items}));await writeFile(new URL('places.json',DIR),JSON.stringify({at:now,items:places}));await writeFile(new URL('status.json',DIR),JSON.stringify(st,null,1));
- console.log(`행사 ${items.length}, 장소 ${places.length}`);if(good<Object.keys(STD).length+1){console.error('아직 못 받은 자료가 있습니다.');process.exit(1)}
+ console.log(`행사 ${items.length}, 장소 ${places.length}`);if(Object.values(st.sources).some(x=>!x.ok)){console.error('아직 못 받은 자료가 있습니다.');process.exit(1)}
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href)await main();

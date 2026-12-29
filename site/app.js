@@ -8,7 +8,7 @@ const naver=(q,blog)=>'https://search.naver.com/search.naver?'+(blog?'ssc=tab.bl
 const map=q=>'https://map.naver.com/p/search/'+encodeURIComponent(q),tube=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const OPT={kind:[['event','행사'],['museum','박물관'],['library','도서관'],['park','공원']],far:[['5','5km'],['10','10km'],['30','30km'],['all','시·도 전체']],when:[['today','오늘'],['weekend','이번 주말'],['two','2주 안'],['month','한 달 안']],cost:[['free','무료만'],['all','확인 필요도 함께']],
  ages:[['2','0~2세'],['5','3~5세'],['7','6~7세'],['9','초등 1~3'],['12','초등 4~6']]};
-const LAB={show:['공연·행사','walk'],fest:['축제','kite'],museum:['박물관·미술관','dome'],science:['과학·체험관','dome'],library:['도서관','library'],park:['공원','play']};
+const LAB={expo:['전시','dome'],show:['공연·행사','walk'],fest:['축제','kite'],museum:['박물관·미술관','dome'],science:['과학·체험관','dome'],library:['도서관','library'],park:['공원','play']};
 const KEY='kids-outing-web-1';
 let st={kind:'event',far:'10',when:'weekend',cost:'free',ages:[],loc:null,lean:'auto',tab:'todo',saved:{}},EV=[],PL=[],AT='',load='wait',wx=null,wxMsg='',word='',shown=20;
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o&&typeof o==='object')st={...st,...o}}catch{}
@@ -48,12 +48,12 @@ function fits(o,far){
  return d!=null?d<=+far||(!L.gps&&!!o.sg&&o.sd===L.sd&&o.sg===L.sg):!!o.sg&&o.sd===L.sd&&o.sg===L.sg;
 }
 const ageOk=o=>o.min==null||!st.ages.length||o.min<=Math.max(...st.ages.map(Number));
-const isFree=o=>o.fee==='free'||o.fee==='kid';
+const isFree=o=>['free','most','kid'].includes(o.fee);
 function pickList(kind,{when=st.when,far=st.far,cost=st.cost,q=''}={}){
  const[a,b]=range(when),w=lean(),k=q.replace(/\s/g,'').toLowerCase();
  return(kind==='event'?EV.filter(o=>o.s<=b&&o.e>=a&&o.e>=today()):PL.filter(o=>kind==='museum'?o.k==='museum'||o.k==='science':o.k===kind))
   .filter(o=>fits(o,far)&&ageOk(o)&&(cost==='all'?o.fee!=='paid':isFree(o))&&(!k||(o.t+(o.v||'')+(o.d||'')).replace(/\s/g,'').toLowerCase().includes(k)))
-  .map(o=>{const d=km(st.loc,o);return{o,d,r:(isFree(o)?0:40)+(o.kid?0:15)+(w!=='any'&&o.io&&o.io!==w?25:0)+(DAYS(o)>120?10:0)+Math.min(d??12,60)}}).sort((x,y)=>x.r-y.r);
+  .map(o=>{const d=km(st.loc,o);return{o,d,r:(isFree(o)?0:40)+(o.kid?0:15)+(o.sm?8:0)+(o.apt?25:0)+(w!=='any'&&o.io&&o.io!==w?25:0)+(DAYS(o)>120?10:0)+Math.min(d??12,60)}}).sort((x,y)=>x.r-y.r);
 }
 
 /* 날씨 */
@@ -97,14 +97,14 @@ const find=id=>all().find(o=>o.id===id)||st.saved[id]?.item;
 function card(o,how=''){
  const kd=LAB[o.k]||LAB.show,ev=!!o.s,on=!!st.saved[o.id],v=how==='saved'?st.saved[o.id]:null,d=km(st.loc,o),name=[o.sg,o.t].filter(Boolean).join(' '),past=ev&&o.e<today();
  const L=(u,t,s)=>`<a href="${esc(u)}" ${ext}><b>${esc(t)}</b><span>${esc(s)}</span></a>`,row=(t,x)=>x?`<dt>${t}</dt><dd>${esc(x)}</dd>`:'';
- const f={free:['무료','yes'],kid:['어린이 무료','yes'],part:['일부 무료','ask'],paid:['유료','ask']}[o.fee]||['요금 확인 필요','ask'];
+ const f={free:['무료','yes'],most:['입장 무료, 일부 유료','yes'],kid:['어린이 무료','yes'],part:['일부 무료','ask'],paid:['유료','ask']}[o.fee]||['요금 확인 필요','ask'];
  const body=how==='compact'?'':`<dl>${row('요금',o.ft)+row('나이',o.ag)+row('시간',o.h)+row('휴관',o.off)+row('예약',o.bk)+row('주소',o.a)}</dl>
  ${v?.memo?`<p class="memo">${esc(v.memo)}</p>`:''}${v?`<div class="pair"><button type="button" data-visit="${o.id}">${v.visited?'다시 가 볼 곳으로':'다녀왔어요'}</button><button type="button" data-memo="${o.id}">${v.memo?'메모 고치기':'메모 쓰기'}</button></div>`:''}`;
  const tel=String(o.tel||'').match(/\d{2,4}-\d{3,4}(-\d{4})?/)?.[0];
  return`<article><div class="k"><img src="img/${kd[1]}.webp" alt=""><div><p class="kind">${kd[0]}${{in:', 실내',out:', 야외'}[o.io]||''}${d!=null?', '+kmText(d):''}</p><h3>${esc(o.t)}</h3><p class="where">${esc([o.v,o.sg||o.sd].filter(Boolean).join(', '))}</p></div>
  <button type="button" class="heart" data-heart="${o.id}" aria-pressed="${on}" aria-label="${esc(o.t)} 찜">${ic('heart')}</button></div>
  ${ev?`<p class="date">${pretty(o.s)}${o.e!==o.s?' ~ '+pretty(o.e):''}</p>`:''}${o.d?`<p class="why">${esc(o.d)}</p>`:'<p class="why"></p>'}
- <p class="chips">${past?chip('기간 끝남','end'):''}${chip(...f)}${o.kid?chip('아이와 함께','yes'):''}${o.min>0?chip(o.min+'세부터','end'):''}</p>${body}`+
+ <p class="chips">${past?chip('기간 끝남','end'):''}${chip(...f)}${o.kid?chip('아이와 함께','yes'):''}${o.min>0?chip(o.min+'세부터','end'):''}${o.apt?chip('아파트 안, 이용 대상 확인','ask'):o.sm?chip('작은도서관','end'):''}</p>${body}`+
  (how==='compact'?`<button type="button" class="more2" data-more="${o.id}">자세히 보기</button></article>`:`<div class="go2">${sure(o.u)?L(o.u,'누리집에서 확인','원래 안내'):L(naver(name),'네이버에서 안내 찾기','검색 결과')}${tel?`<a href="tel:${tel}"><b>전화로 확인</b><span>${tel}</span></a>`:''}${L(naver(name+(ev?'':' 아이랑')+' 후기',1),'블로그 후기 보기','네이버 검색 결과')}${L(tube(name+(ev?'':' 아이랑')),'유튜브 영상 보기','검색 결과')}${L(map(ev?[o.sg,o.v||o.a||o.t].filter(Boolean).join(' '):name),'지도에서 보기','네이버 지도')}</div></article>`);
 }
 const NONE=()=>load==='wait'?'<p class="note">자료를 불러오는 중입니다.</p>':load==='bad'?'<div class="empty"><b>자료를 불러오지 못했습니다</b><p class="note">인터넷 연결을 확인한 뒤 다시 눌러 주세요.</p><button type="button" id="again">다시 불러오기</button></div>':'';
