@@ -69,7 +69,7 @@ const STD={event:['tn_pubr_public_pblprfr_event_info_api','공연행사'],museum
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(url,tries=3){let err;for(let i=0;i<tries;i++){try{const r=await fetch(url,{signal:AbortSignal.timeout(45000)}),t=await r.text();let j;try{j=JSON.parse(t)}catch{const m=t.match(/<(?:returnAuthMsg|errMsg|resultMsg)>([^<]+)/);throw new Error(m?m[1]:'HTTP '+r.status+' JSON 아님')}
   const h=j.response?.header||j.header||j,c=String(h.resultCode??'');if(c&&!/^0+$/.test(c)){const e=new Error(c+' '+(h.resultMsg||''));e.stop=/^(3|03|20|30|31|22)$/.test(c);throw e}return j.response?.body||j.body||{}}
- catch(e){err=e;if(e.stop)break;await wait(2000*(i+1))}}throw new Error(err.message)}
+ catch(e){err=e;if(e.stop)break;await wait(2000*(i+1))}}throw new Error(err.message+(err.cause?.code?' '+err.cause.code:''))}
 const rowsOf=b=>{const i=b.items?.item??b.items;return Array.isArray(i)?i:i&&typeof i==='object'?[i]:[]};
 async function pages(make,size){let all=[],n=1,total=1;while(all.length<total&&n<=80){const b=await get(make(n,size)),r=rowsOf(b);total=+b.totalCount||0;if(!r.length)break;all.push(...r);n++}
  if(all.length<total*.9)throw new Error(`일부만 받음 ${all.length}/${total}`);return all}
