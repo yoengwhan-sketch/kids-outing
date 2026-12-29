@@ -1,0 +1,39 @@
+{
+ "sources": {
+  "event": {
+   "name": "공연행사",
+   "ok": false,
+   "tried": "2026-12-29T06:04:19.287Z",
+   "count": 0,
+   "note": "fetch failed"
+  },
+  "park": {
+   "name": "도시공원",
+   "ok": false,
+   "tried": "2026-12-29T06:04:19.287Z",
+   "count": 0,
+   "note": "fetch failed"
+  },
+  "library": {
+   "name": "도서관",
+   "ok": false,
+   "tried": "2026-12-29T06:04:19.287Z",
+   "count": 0,
+   "note": "fetch failed"
+  },
+  "museum": {
+   "name": "박물관·미술관",
+   "ok": false,
+   "tried": "2026-12-29T06:04:19.287Z",
+   "count": 0,
+   "note": "fetch failed"
+  },
+  "tour": {
+   "name": "한국관광공사 축제",
+   "ok": false,
+   "tried": "2026-12-29T06:04:19.287Z",
+   "count": 0,
+   "note": "fetch failed"
+  }
+ }
+}
