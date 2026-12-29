@@ -26,6 +26,7 @@ const spot=(la,ln)=>{la=+la;ln=+ln;return la>32.5&&la<39&&ln>124&&ln<132.1?{la:+
 export function fee(text){
  const t=clean(text,300);if(!t)return'ask';
  const no=/무료\s*(가|는)?\s*(아님|아닙|불가|없)/.test(t),free=/무료|공짜/.test(t)&&!no,won=/[1-9][\d,]*\s*(원|천원|만\s*원)|유료/.test(t)||/^[1-9][\d,]*$/.test(t);
+ if(free&&/입장(료|권)[^)]{0,12}(별도|원)|별도\s*입장/.test(t)&&won)return'part';
  if(free&&/^[-\s\[○※]*((입장|관람)(료)?\s*)?무료(?!\s*:)/.test(t)&&!/^[^(]*무료\s*\/\s*[1-9]/.test(t)&&(won||/일부|체험|부스/.test(t)))return'most';
  if(free)return won||/(회원|학생|경로|장애|유공|미만|이하|이상|어린이|미취학|도민|시민|군민|구민|주민|주차|셔틀|체험)[^.,/]{0,12}무료|일부\s*무료|무료\s*(체험|주차)/.test(t)?'part':'free';
  if(won)return'paid';
@@ -34,11 +35,11 @@ export function fee(text){
 /* 몇 살부터 들어갈 수 있는지. 모르면 null */
 export function minAge(text){
  const t=clean(text,200);if(!t)return null;let m;
- if(/전\s*연령|전체\s*(관람|이용)|누구나|제한\s*없|연령\s*무관/.test(t))return 0;
  if((m=t.match(/(\d{1,3})\s*개월\s*(이상|부터|~|-)/)))return Math.floor(m[1]/12);
  if((m=t.match(/(\d{1,2})\s*세?\s*(이상|부터|~|-)/)))return+m[1];
  if(/미취학[^.]{0,8}(불가|제한)|초등(학생|학교)?[^.]{0,6}(이상|부터)/.test(t))return 7;
  if(/중학생[^.]{0,6}(이상|부터)/.test(t))return 13;if(/고등학생[^.]{0,6}(이상|부터)/.test(t))return 16;if(/성인|청소년\s*관람\s*불가/.test(t))return 19;
+ if(/전\s*연령|전체\s*(관람|이용)|누구나|제한\s*없|연령\s*무관/.test(t))return 0;
  return null;
 }
 const KID=/어린이|아이와|아이들|유아|영유아|아동|키즈|가족|동화|인형극|초등|방학|동요|그림책|만들기|놀이|체험|마술|버블|과학|공룡|곤충/;
@@ -82,7 +83,7 @@ MAP.culture=(r,i={})=>{const t=clean(r.title,90),s=day(r.startDate),e=day(r.endD
  return pack({id:id('c',r.seq),src:'culture',...w,t,v,s,e,d,fee:fee(ft),ft,min:m,io:io(v)||(/전시|연극|뮤지컬|음악|무용|국악/.test(r.realmName||'')?'in':''),kid:+forKid(t+' '+d),u:web(i.url)||web(i.placeUrl),tel:clean(i.phone,30),k:/전시|미술/.test(r.realmName||'')?'expo':'show'})};
 
 /* 서울시 문화행사 정보 (서울 열린데이터광장, 매일 갱신) */
-MAP.seoul=r=>{const t=clean(r.TITLE,90),s=day(r.STRTDATE),e=day(r.END_DATE)||s,ag=clean(r.USE_TRGT,60),d=clean(r.PROGRAM||r.ETC_DESC),m=minAge(ag);if(!t||!s||ADULT.test(t+' '+ag)||m>12)return null;
+MAP.seoul=r=>{const t=clean(r.TITLE,90),s=day(r.STRTDATE),e=day(r.END_DATE)||s,ag=clean(r.USE_TRGT,60),d=clean(r.PROGRAM||r.ETC_DESC),m=minAge(ag);if(!t||!s||ADULT.test(t+' '+ag)||m>12||/온라인|ZOOM|홈페이지|누리집/i.test(r.PLACE||''))return null;
  const free=/무료/.test(r.IS_FREE||''),ft=clean(r.USE_FEE,120),f=fee(ft),g=clean(r.GUNAME,20);let p=spot(r.LAT,r.LOT);if(!p.la)p=spot(r.LOT,r.LAT);
  return pack({id:id('s',t,s,r.PLACE),src:'seoul',sd:'서울특별시',sg:/구$/.test(g)?g:'',...p,t,v:clean(r.PLACE,70),s,e,h:clean(r.PRO_TIME,80),d,fee:free?(f==='paid'||f==='part'?'ask':f==='most'?'most':'free'):f==='free'?'ask':f==='ask'&&/유료/.test(r.IS_FREE||'')?'paid':f,ft:ft||clean(r.IS_FREE),ag,min:m,io:io(clean(r.PLACE))||io(t),kid:+(forKid([t,ag].join(' '))||/교육|체험/.test(r.CODENAME||'')&&!/성인/.test(ag)),u:web(r.HMPG_ADDR)||web(r.ORG_LINK),k:/전시|미술/.test(r.CODENAME||'')?'expo':/축제/.test(r.CODENAME||'')?'fest':'show'})};
 
