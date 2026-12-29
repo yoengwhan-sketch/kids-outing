@@ -2,7 +2,9 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import net from 'node:net';
-net.setDefaultAutoSelectFamily(false); // 해외 서버에서는 연결에 0.3초쯤 걸려 노드의 0.25초 제한에 걸린다
+net.setDefaultAutoSelectFamilyAttemptTimeout(5000);
+// 공공데이터포털은 GitHub 서버 가운데 일부에서 연결되지 않는다. 그래서 워크플로가 서버를 바꿔 가며 차례로 다시 받는다.
+const FRESH=6*36e5;
 
 export const clean=(s,n=160)=>{const t=String(s??'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
 export const web=s=>{const t=String(s??''),m=t.match(/href=["']?([^"'\s>]+)/i)||t.match(/https?:\/\/[^\s"'<>]+/i)||t.trim().match(/^(www\.[^\s"'<>]+)$/i);if(!m)return'';let u=(m[1]||m[0]).replace(/&amp;/g,'&');if(/^www\./i.test(u))u='http://'+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:''}catch{return''}};
@@ -88,8 +90,9 @@ async function main(){
  const ev0=await read('events.json',{items:[]}),pl0=await read('places.json',{items:[]}),st=await read('status.json',{sources:{}}),intro=await read('intro.json',{});
  const prev=s=>[...ev0.items,...pl0.items].filter(o=>o.src===s),got={},now=new Date().toISOString();let good=0;
  const done=(s,name,list,note)=>{const was=prev(s);if(keep(list,was)){got[s]=list;st.sources[s]={name,ok:true,at:now,count:list.length};good++}else{got[s]=was;st.sources[s]={...st.sources[s],name,ok:false,tried:now,count:was.length,note:hide(note||'받은 자료가 너무 적음')}}console.log(name,st.sources[s].ok?'성공':'실패',st.sources[s].count,st.sources[s].ok?'':st.sources[s].note)};
- await Promise.all(Object.entries(STD).map(async([s,[ep,name]])=>{try{done(s,name,(await pages((n,z)=>`https://api.data.go.kr/openapi/${ep}?serviceKey=${key}&pageNo=${n}&numOfRows=${z}&type=json`,1000)).map(r=>MAP[s](r)).filter(Boolean))}catch(e){done(s,name,null,e.message)}}));
- try{
+ const fresh=s=>{const x=st.sources[s];if(process.env.FORCE==='true'||!x?.ok||Date.now()-Date.parse(x.at)>FRESH)return false;got[s]=prev(s);good++;console.log(x.name,'이미 받음',x.count);return true};
+ for(const[s,[ep,name]]of Object.entries(STD)){if(fresh(s))continue;try{done(s,name,(await pages((n,z)=>`https://api.data.go.kr/openapi/${ep}?serviceKey=${key}&pageNo=${n}&numOfRows=${z}&type=json`,1000)).map(r=>MAP[s](r)).filter(Boolean))}catch(e){done(s,name,null,e.message)}}
+ if(!fresh('tour'))try{
   const T='https://apis.data.go.kr/B551011/KorService2/',c=`serviceKey=${key}&MobileOS=ETC&MobileApp=KidsOuting&_type=json`,t=kst();
   const l=(await pages((n,z)=>`${T}searchFestival2?${c}&arrange=A&eventStartDate=${kst(-200).replace(/-/g,'')}&pageNo=${n}&numOfRows=${z}`,100)).filter(r=>(day(r.eventenddate)||day(r.eventstartdate))>=t);
   let calls=0,fail=0;const next={};
@@ -102,6 +105,6 @@ async function main(){
  const t=kst(),items=dedupe([...got.tour,...got.event].filter(o=>o.e>=t)).sort((a,b)=>a.s<b.s?-1:1),places=dedupe([...got.museum,...got.library,...got.park]);
  await mkdir(DIR,{recursive:true});
  await writeFile(new URL('events.json',DIR),JSON.stringify({at:now,items}));await writeFile(new URL('places.json',DIR),JSON.stringify({at:now,items:places}));await writeFile(new URL('status.json',DIR),JSON.stringify(st,null,1));
- console.log(`행사 ${items.length}, 장소 ${places.length}`);if(!good){console.error('받은 자료가 하나도 없습니다.');process.exit(1)}
+ console.log(`행사 ${items.length}, 장소 ${places.length}`);if(good<Object.keys(STD).length+1){console.error('아직 못 받은 자료가 있습니다.');process.exit(1)}
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href)await main();

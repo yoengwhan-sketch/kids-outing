@@ -3,42 +3,63 @@ on:
   schedule:
     - cron: '43 19 * * *' # 한국 시간 새벽 4시 43분
   workflow_dispatch:
+    inputs:
+      force: { description: 방금 받은 자료도 다시 받기, type: boolean, default: false }
   push:
     branches: [main]
     paths-ignore: ['site/data/**', 'README.md']
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 concurrency:
   group: site
 jobs:
-  site:
+  # 서버에 따라 공공데이터포털에 연결되지 않을 때가 있어, 못 받은 자료만 새 서버에서 차례로 다시 받는다
+  data:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: { try: [1, 2, 3, 4] }
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: 공공데이터 받기
-        id: data
         continue-on-error: true
         run: node scripts/fetch.mjs
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          FORCE: ${{ matrix.try == 1 && inputs.force }}
       - name: 받은 자료 저장
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add site/data
           git diff --cached --quiet || (git commit -m "자료 새로 받음" && git pull --rebase && git push)
+  site:
+    needs: data
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@v4
-      - name: 자료를 못 받았으면 알림
-        if: steps.data.outcome == 'failure'
-        run: exit 1
+      - name: 못 받은 자료가 있으면 알림
+        run: |
+          jq -r '.sources[]|[.name,.ok,.count,.note//""]|@tsv' site/data/status.json
+          jq -e '[.sources[].ok]|all' site/data/status.json
