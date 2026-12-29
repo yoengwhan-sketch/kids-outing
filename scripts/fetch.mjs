@@ -1,6 +1,8 @@
 // 공공데이터를 받아 site/data 에 정리해 둔다. 열쇠는 환경 변수 DATA_GO_KR_KEY 로만 받는다.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import net from 'node:net';
+net.setDefaultAutoSelectFamily(false); // 해외 서버에서는 연결에 0.3초쯤 걸려 노드의 0.25초 제한에 걸린다
 
 export const clean=(s,n=160)=>{const t=String(s??'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
 export const web=s=>{const t=String(s??''),m=t.match(/href=["']?([^"'\s>]+)/i)||t.match(/https?:\/\/[^\s"'<>]+/i)||t.trim().match(/^(www\.[^\s"'<>]+)$/i);if(!m)return'';let u=(m[1]||m[0]).replace(/&amp;/g,'&');if(/^www\./i.test(u))u='http://'+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:''}catch{return''}};
