@@ -29,13 +29,6 @@
    "ok": true,
    "at": "2026-12-29T06:18:52.780Z",
    "count": 51
-  },
-  "culture": {
-   "name": "문화정보",
-   "ok": false,
-   "tried": "2026-12-29T06:19:58.223Z",
-   "count": 0,
-   "note": "fetch failed UND_ERR_CONNECT_TIMEOUT"
   }
  }
 }
